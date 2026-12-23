@@ -16,9 +16,12 @@ data files from your own copy of MechCommander Gold.
 **[⬇ Download the latest version for Mac (Apple silicon)](https://github.com/RevenantBob/MechCommanderRedux/releases/latest/download/MechCommanderRedux-mac-arm64.zip)**:
 `MechCommander Redux.app`, which finds your copy of the game by itself (see `INSTALL-Mac.txt` in the zip).
 
-This is a zip file with the game (`MCRedux.exe`), the Mission Editor (`MCEditor.exe`) and instructions. You also need
-your own copy of MechCommander Gold: see [Running the Game](#running-the-game) and [Mission Editor](#mission-editor)
-for how to set it up. To see what changed in each version, or to download an older one, visit the
+**[⬇ Download the latest version for Linux (x86-64)](https://github.com/RevenantBob/MechCommanderRedux/releases/latest/download/MechCommanderRedux-linux-x64.tar.gz)**:
+`MCRedux`, which finds your copy of the game by itself too (see `INSTALL-Linux.txt` in the archive).
+
+The Windows version is a zip file with the game (`MCRedux.exe`), the Mission Editor (`MCEditor.exe`) and
+instructions. You also need your own copy of MechCommander Gold: see [Running the Game](#running-the-game) and
+[Mission Editor](#mission-editor) for how to set it up. To see what changed in each version, or to download an older one, visit the
 [releases page](https://github.com/RevenantBob/MechCommanderRedux/releases).
 
 ## Community
@@ -60,7 +63,7 @@ Discord.
 - Renders at your window's resolution during missions (640x480 minimum) and scales the menu screens to fit.
 - Multiplayer over TCP/UDP, in place of DirectPlay: LAN games are found automatically, and internet games connect by
   `host:port` (default port 28800).
-- Windows first, with Linux planned.
+- Runs on Windows, macOS (Apple silicon) and Linux. The Mission Editor is Windows only.
 - Many bugs in the *original* game were fixed in this recreation. See [CHANGES.md](CHANGES.md) for the changes, bug
   fixes and known issues.
 
@@ -107,6 +110,9 @@ from your installation; it never modifies it.
 On a Mac, drag `MechCommander Redux.app` to your Applications folder and open it (the first time, allow it under
 System Settings → Privacy & Security; see `INSTALL-Mac.txt`).
 
+On Linux, extract the `.tar.gz` anywhere and run `./MCRedux` (see `INSTALL-Linux.txt`, which also adds it to the
+applications menu).
+
 Redux looks for the game's data in the first of these folders that contains `SYSTEM.CFG`:
 
 1. The folder given with `-d` / `--data` (if it has no game, Redux shows an error listing every folder it tried)
@@ -114,10 +120,12 @@ Redux looks for the game's data in the first of these folders that contains `SYS
 3. The folder `MCRedux.exe` is in
 4. The folder chosen or found last time
 5. On a Mac, a copy of the game (`SYSTEM.CFG` beside `MCX.EXE`) beside the app, in `/Applications` or
-   `~/Applications` (including inside a Wineskin, Porting Kit or Kegworks app) or in a CrossOver bottle
+   `~/Applications` (including inside a Wineskin, Porting Kit or Kegworks app) or in a CrossOver bottle; on Linux, a
+   copy in a folder next to `MCRedux`, in `~/Games`, or on the C: drive of a Wine prefix (`~/.wine`, `$WINEPREFIX`, and
+   those Lutris, Heroic, Bottles, CrossOver, winetricks, PlayOnLinux and Steam's Proton make)
 
 If it finds several copies, or none, Redux asks which folder to play and remembers the answer. Hold Option (⌥) as the
-Mac app opens to choose again.
+Mac app opens to choose again; on Linux, run `MCREDUX_CHOOSE_FOLDER=1 ./MCRedux`.
 
 ### Command-Line Options
 
@@ -179,8 +187,8 @@ same file, so a launcher should check the files match.
 ### Saves and Settings
 
 Without `--user`, saves and preferences go to your user profile, in
-`%APPDATA%\MechCommander Redux\` on Windows and `~/Library/Application Support/MechCommander Redux/` on a Mac, so they
-never touch the game folder.
+`%APPDATA%\MechCommander Redux\` on Windows, `~/Library/Application Support/MechCommander Redux/` on a Mac and
+`~/.local/share/MechCommander Redux/` on Linux, so they never touch the game folder.
 
 ## Mission Editor
 
@@ -335,7 +343,18 @@ macOS too. Without the .NET SDK the version is `0.0.0.0`, as on Windows.
 
 The game and the test suite also build for Linux, with CMake, Ninja, glslang and GCC 14 or later (the Mission Editor is
 Windows only). The GPU renderer runs on Vulkan, as on Windows. SDL supports the window and sound systems whose
-development packages are installed (Wayland, X11, PipeWire, PulseAudio, ALSA).
+development packages are installed (Wayland, X11, PipeWire, PulseAudio, ALSA), and leaves out the others without an
+error. On Ubuntu 24.04:
+
+```
+sudo apt-get install cmake g++-14 ninja-build glslang-tools pkg-config \
+  libwayland-dev libdecor-0-dev libegl-dev libxkbcommon-dev libx11-dev libxext-dev libxrandr-dev \
+  libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxtst-dev libpipewire-0.3-dev libpulse-dev \
+  libasound2-dev libdbus-1-dev libibus-1.0-dev libudev-dev
+export CC=gcc-14 CXX=g++-14
+```
+
+Then, on any distribution:
 
 ```
 cmake -S src/linux -B src/linux/build -G Ninja
@@ -353,7 +372,9 @@ tests, tags the commit `v<version>` (the same version the build puts in the exe)
 the game zip `MechCommanderRedux-win-x64.zip` (`MCRedux.exe`, `SDL3.dll`, `MCEditor.exe`, and `src/docs/README.txt`
 and `INSTALL.txt`), a symbols zip, `MechCommanderRedux-win-x64-symbols.zip`, and the Mac app,
 `MechCommanderRedux-mac-arm64.zip` (`MechCommander Redux.app` and `src/docs/INSTALL-Mac.txt`, built on a macOS runner;
-signed ad hoc, as there's no Apple developer account). The zips have the same names in every
+signed ad hoc, as there's no Apple developer account), and the Linux build, `MechCommanderRedux-linux-x64.tar.gz`
+(`MCRedux`, its menu entry and icon from `src/linux`, and `src/docs/INSTALL-Linux.txt`, built on Ubuntu 24.04 with the
+C++ runtime linked in). The archives have the same names in every
 release, so the [Download](#download) link always gets the newest one. It refuses to run twice for the same commit, since the tag would already exist.
 
 ### Technologies
