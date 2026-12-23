@@ -331,6 +331,21 @@ The output goes to `src/mac/build/`: `MechCommander Redux.app` (the game: open i
 (the test suite). The source lists come from the Visual Studio projects, so a file added to them builds on
 macOS too. Without the .NET SDK the version is `0.0.0.0`, as on Windows.
 
+### Compiling on Linux
+
+The game and the test suite also build for Linux, with CMake, Ninja, glslang and GCC 14 or later (the Mission Editor is
+Windows only). The GPU renderer runs on Vulkan, as on Windows. SDL supports the window and sound systems whose
+development packages are installed (Wayland, X11, PipeWire, PulseAudio, ALSA).
+
+```
+cmake -S src/linux -B src/linux/build -G Ninja
+cmake --build src/linux/build
+```
+
+The output goes to `src/linux/build/`: `MCRedux` (the game: run `MCRedux --data <your MechCommander Gold folder>`) and
+`mc_tests` (the test suite: `mc_tests --jobs 8 --game <your MechCommander Gold folder>`). The source lists come from the
+Visual Studio projects, as on macOS. Without the .NET SDK the version is `0.0.0.0`, as on Windows.
+
 ### Releases
 
 Releases come from the **Release** workflow on GitHub (Actions → Release → Run workflow). It builds `main`, runs the
@@ -365,3 +380,4 @@ release, so the [Download](#download) link always gets the newest one. It refuse
 | `src/lib/sqlite-3.50.4/`      | SQLite, for the editor's mission database                          |
 | `src/lib/miniz-3.0.2/`        | miniz, for unpacking the editor's files from the CD                |
 | `src/mac/`                    | The macOS build (CMake) and its shader translator                  |
+| `src/linux/`                  | The Linux build (CMake)                                            |
