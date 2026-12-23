@@ -10,7 +10,8 @@
 /// Finding the player's MechCommander Gold when MCRedux isn't started from it: the folder chosen last time (kept in
 /// the user folder), the places a copy is usually kept, and otherwise the player's choice from a folder dialog. On
 /// macOS the usual places are beside the app, the folders in /Applications and ~/Applications, the Windows drives of
-/// Wine wrappers there (Wineskin, Porting Kit) and CrossOver's bottles; elsewhere there are none yet.
+/// Wine wrappers there (Wineskin, Porting Kit) and CrossOver's bottles. On Linux they are beside MCRedux, $WINEPREFIX
+/// and those of <see cref="FindInHome"/>. On Windows there are none yet.
 /// </summary>
 namespace MCGameFolder
 {
@@ -24,6 +25,12 @@ namespace MCGameFolder
     bool IsInstall(const std::filesystem::path& folder);
 
     /// <summary>
+    /// The folder the player keeps MCRedux in: the executable's, or the AppImage's when it runs from one (whose own
+    /// files are in a temporary folder). Empty when it can't be told.
+    /// </summary>
+    std::filesystem::path ProgramFolder();
+
+    /// <summary>
     /// The installs in <paramref name="root"/> and the folders under it, at most <paramref name="depth"/> levels down,
     /// sorted. An install's own subfolders (mods) aren't searched. An app bundle is searched only as a Wine wrapper
     /// (its Windows drive), and Windows' own folders, user profiles and symbolic links (a Wine profile links the Mac
@@ -33,6 +40,16 @@ namespace MCGameFolder
 
     /// <summary>The installs in the usual places (see the namespace), nearest first, each once.</summary>
     std::vector<std::filesystem::path> FindInUsualPlaces();
+
+#if defined(__linux__)
+    /// <summary>
+    /// The installs in the usual places of the home folder <paramref name="home"/>, each once: ~/Games, then the
+    /// Windows drives of Wine's own prefix (~/.wine) and of those Lutris, Heroic, Bottles, CrossOver, winetricks,
+    /// PlayOnLinux and Steam (Proton) make, then the program's folder and the prefix of each game set up in Lutris,
+    /// wherever they are.
+    /// </summary>
+    std::vector<std::filesystem::path> FindInHome(const std::filesystem::path& home);
+#endif
 
     /// <summary>The folder chosen last time, or empty when none is remembered in <paramref name="userFolder"/>.</summary>
     std::filesystem::path Remembered(const std::filesystem::path& userFolder);
@@ -47,7 +64,10 @@ namespace MCGameFolder
     /// </summary>
     std::string Label(const std::filesystem::path& install);
 
-    /// <summary>Whether the player asks to choose the game again (holding Option on macOS as the app opens).</summary>
+    /// <summary>
+    /// Whether the player asks to choose the game again: holding Option on macOS as the app opens, or
+    /// MCREDUX_CHOOSE_FOLDER set in the environment on Linux.
+    /// </summary>
     bool ChoiceRequested();
 
     /// <summary>

@@ -70,10 +70,9 @@ namespace
         std::error_code error;
         candidates.push_back(std::filesystem::current_path(error));
 
-        // SDL keeps the base path (null when it can't tell).
-        if (SDL_GetBasePath() != nullptr)
+        if (const std::filesystem::path program = MCGameFolder::ProgramFolder(); !program.empty())
         {
-            candidates.push_back(MCFileSystem::FromUtf8(SDL_GetBasePath()));
+            candidates.push_back(program);
         }
 
         std::string tried;

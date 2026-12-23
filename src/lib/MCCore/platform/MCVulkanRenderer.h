@@ -528,7 +528,7 @@ private:
     /// <summary>The atlas: pages of value + state (R8G8), filled in shelves.</summary>
     struct Page
     {
-        Texture Texture;
+        MCVulkanRenderer::Texture Texture; // qualified: GCC rejects a member hiding its own type's name
         int32_t ShelfX = 0;
         int32_t ShelfY = 0;
         int32_t ShelfHeight = 0;
@@ -544,7 +544,7 @@ private:
     /// <summary>Pictures (windows in memory) by content, and when each was used last.</summary>
     struct Picture
     {
-        Texture Texture;
+        MCVulkanRenderer::Texture Texture; // qualified: GCC rejects a member hiding its own type's name
         uint64_t LastFrame = 0;
     };
 

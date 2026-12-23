@@ -47,7 +47,8 @@ Bugs that have an impact on how the game *plays* may remain in the game, and are
 
 - Rebuilt as a native 64-bit program. DirectDraw, DirectSound, DirectPlay and the Smacker DLL are replaced by SDL3 and
   a built-in Smacker video decoder.
-- Runs on Windows, and on Macs with Apple silicon as `MechCommander Redux.app`. Linux is planned.
+- Runs on Windows, on Macs with Apple silicon as `MechCommander Redux.app`, and on 64-bit Linux (Wayland or X11), where
+  it also comes as an AppImage. The Mission Editor is Windows only.
 
 ### Display
 
@@ -132,9 +133,12 @@ Bugs that have an impact on how the game *plays* may remain in the game, and are
 - The game reads its data from your MechCommander Gold folder and never writes to it. See the
   [README](README.md#running-the-game) for how the folder is found.
 - Started from somewhere else, the game finds the folder itself: on a Mac beside the app, in the Applications folders
-  (including inside a Wineskin, Porting Kit or Kegworks app) and in CrossOver's bottles. If it finds more than one
-  copy, or none, it asks, and it remembers the answer. Hold Option as the Mac app opens to choose again.
-- Saves, preferences and temporary files go to `%APPDATA%\MechCommander Redux\`, or to the folder given with `--user`.
+  (including inside a Wineskin, Porting Kit or Kegworks app) and in CrossOver's bottles; on Linux beside `MCRedux`, in
+  `~/Games` and in the Wine and Proton prefixes of Wine, Lutris, Heroic, Bottles, Steam and others. If it finds more
+  than one copy, or none, it asks, and it remembers the answer. To choose again, hold Option as the Mac app opens, or
+  set `MCREDUX_CHOOSE_FOLDER=1` on Linux.
+- Saves, preferences and temporary files go to `%APPDATA%\MechCommander Redux\` (on Linux
+  `~/.local/share/MechCommander Redux/`), or to the folder given with `--user`.
   Saves left in the MechCommander Gold folder still show up, and deleting or overwriting one in the game removes it
   from there.
 - Data files saved with Unix line endings load correctly, so edited files work.
