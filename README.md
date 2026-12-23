@@ -19,6 +19,14 @@ data files from your own copy of MechCommander Gold.
 **[⬇ Download the latest version for Linux (x86-64)](https://github.com/RevenantBob/MechCommanderRedux/releases/latest/download/MechCommanderRedux-linux-x64.tar.gz)**:
 `MCRedux`, which finds your copy of the game by itself too (see `INSTALL-Linux.txt` in the archive).
 
+**[⬇ Download the latest version for Linux (x86-64) as an AppImage](https://github.com/RevenantBob/MechCommanderRedux/releases/latest/download/MechCommanderRedux-linux-x64.AppImage)**:
+the same game in one file, with nothing to extract. Make it executable
+(`chmod +x MechCommanderRedux-linux-x64.AppImage`) and run it.
+
+Both Linux downloads need glibc 2.39 or later (Ubuntu 24.04, Debian 13, Fedora 40) and preferably a Vulkan driver. The
+AppImage also needs FUSE (the `fusermount3` or `fusermount` program, which most desktops have); without it, run it with
+`--appimage-extract-and-run`.
+
 The Windows version is a zip file with the game (`MCRedux.exe`), the Mission Editor (`MCEditor.exe`) and
 instructions. You also need your own copy of MechCommander Gold: see [Running the Game](#running-the-game) and
 [Mission Editor](#mission-editor) for how to set it up. To see what changed in each version, or to download an older one, visit the
@@ -111,13 +119,14 @@ On a Mac, drag `MechCommander Redux.app` to your Applications folder and open it
 System Settings → Privacy & Security; see `INSTALL-Mac.txt`).
 
 On Linux, extract the `.tar.gz` anywhere and run `./MCRedux` (see `INSTALL-Linux.txt`, which also adds it to the
-applications menu).
+applications menu). Or download the AppImage, make it executable and run it: wherever this page says `./MCRedux`, use
+`./MechCommanderRedux-linux-x64.AppImage`, with the same options.
 
 Redux looks for the game's data in the first of these folders that contains `SYSTEM.CFG`:
 
 1. The folder given with `-d` / `--data` (if it has no game, Redux shows an error listing every folder it tried)
 2. The current folder
-3. The folder `MCRedux.exe` is in
+3. The folder `MCRedux.exe` (or the AppImage) is in
 4. The folder chosen or found last time
 5. On a Mac, a copy of the game (`SYSTEM.CFG` beside `MCX.EXE`) beside the app, in `/Applications` or
    `~/Applications` (including inside a Wineskin, Porting Kit or Kegworks app) or in a CrossOver bottle; on Linux, a
@@ -366,6 +375,18 @@ The output goes to `src/linux/build/`: `MCRedux` (the game: run `MCRedux --data 
 `mc_tests` (the test suite: `mc_tests --jobs 8 --game <your MechCommander Gold folder>`). The source lists come from the
 Visual Studio projects, as on macOS. Without the .NET SDK the version is `0.0.0.0`, as on Windows.
 
+`src/linux/appimage.sh` packs `MCRedux` into an AppImage. It downloads the tools it needs into the build folder and
+installs nothing. The game must be built with the C++ runtime linked in, as for a release:
+
+```
+cmake -S src/linux -B src/linux/build -G Ninja \
+  -DCMAKE_EXE_LINKER_FLAGS="-static-libgcc -static-libstdc++ -Wl,--as-needed"
+cmake --build src/linux/build
+src/linux/appimage.sh src/linux/build/MCRedux MechCommanderRedux-linux-x64.AppImage
+```
+
+The AppImage runs only where glibc is at least as new as on the system it was built on.
+
 ### Releases
 
 Releases come from the **Release** workflow on GitHub (Actions → Release → Run workflow). It builds `main`, runs the
@@ -375,7 +396,7 @@ and `INSTALL.txt`), a symbols zip, `MechCommanderRedux-win-x64-symbols.zip`, and
 `MechCommanderRedux-mac-arm64.zip` (`MechCommander Redux.app` and `src/docs/INSTALL-Mac.txt`, built on a macOS runner;
 signed ad hoc, as there's no Apple developer account), and the Linux build, `MechCommanderRedux-linux-x64.tar.gz`
 (`MCRedux`, its menu entry and icon from `src/linux`, and `src/docs/INSTALL-Linux.txt`, built on Ubuntu 24.04 with the
-C++ runtime linked in). The archives have the same names in every
+C++ runtime linked in), also as an AppImage, `MechCommanderRedux-linux-x64.AppImage`. The files have the same names in every
 release, so the [Download](#download) link always gets the newest one. It refuses to run twice for the same commit, since the tag would already exist.
 
 ### Technologies

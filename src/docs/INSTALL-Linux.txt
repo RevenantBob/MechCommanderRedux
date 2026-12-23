@@ -8,6 +8,12 @@ It needs a 64-bit (x86-64) Linux with glibc 2.39 or later (Ubuntu 24.04, Debian 
 Fedora 40 or later), a Wayland or X11 desktop, and preferably a Vulkan driver. The
 Mission Editor is for Windows only.
 
+There are two downloads of the same game: an archive (below), and an AppImage, a single
+file with nothing to extract (see "The AppImage").
+
+
+The archive
+-----------
 
 1. Extract the archive anywhere you like:
 
@@ -35,6 +41,25 @@ To name the folder yourself, without being asked:
        ./MCRedux --data ~/Games/MechCommander
 
 
+The AppImage
+------------
+
+Make it executable (or allow it in the file's properties in your file manager), and run
+it:
+
+       chmod +x MechCommanderRedux-linux-x64.AppImage
+       ./MechCommanderRedux-linux-x64.AppImage
+
+It finds the game as MCRedux does (the AppImage's folder counts as MCRedux's own), and
+takes the same options: wherever these instructions say ./MCRedux, use the AppImage.
+
+It needs FUSE to open itself: the fusermount3 or fusermount program, in the package fuse3
+(or fuse), which most desktops have. If it says it can't be mounted, install that
+package, or let it unpack itself to a temporary folder each time:
+
+       ./MechCommanderRedux-linux-x64.AppImage --appimage-extract-and-run
+
+
 Choosing another copy
 ---------------------
 
@@ -53,7 +78,8 @@ Adding it to the applications menu (optional)
 ---------------------------------------------
 
 MCRedux.desktop and MCRedux.png give MechCommander Redux its menu entry and its window's
-icon. In the MechCommanderRedux folder:
+icon. (The AppImage has its own copies, which tools such as AppImageLauncher and Gear
+Lever add to the menu for you.) In the MechCommanderRedux folder:
 
        share=~/.local/share
        mkdir -p ~/.local/bin $share/applications $share/icons/hicolor/256x256/apps

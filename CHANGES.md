@@ -47,8 +47,8 @@ Bugs that have an impact on how the game *plays* may remain in the game, and are
 
 - Rebuilt as a native 64-bit program. DirectDraw, DirectSound, DirectPlay and the Smacker DLL are replaced by SDL3 and
   a built-in Smacker video decoder.
-- Runs on Windows, on Macs with Apple silicon as `MechCommander Redux.app`, and on 64-bit Linux (Wayland or X11). The
-  Mission Editor is Windows only.
+- Runs on Windows, on Macs with Apple silicon as `MechCommander Redux.app`, and on 64-bit Linux (Wayland or X11), where
+  it also comes as an AppImage. The Mission Editor is Windows only.
 
 ### Display
 

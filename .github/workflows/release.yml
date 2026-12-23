@@ -51,8 +51,9 @@ jobs:
           if-no-files-found: error
 
   linux:
-    # The Linux build, built and tested as checks.yml's linux job does, packed for the release job. The C++ runtime is
-    # linked in, so it runs on any distribution with ubuntu-24.04's glibc (2.39) or a later one.
+    # The Linux build, built and tested as checks.yml's linux job does, packed for the release job as a tar.gz and as
+    # an AppImage. The C++ runtime is linked in, so both run on any distribution with ubuntu-24.04's glibc (2.39) or a
+    # later one.
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     steps:
@@ -87,11 +88,20 @@ jobs:
             dist/MechCommanderRedux/
           tar -C dist --owner=0 --group=0 -czf dist/MechCommanderRedux-linux-x64.tar.gz MechCommanderRedux
 
-      - name: Hand the archive to the release job
+      # The script downloads appimagetool (a pinned version). The runner may have no FUSE, so --help unpacks the
+      # AppImage to check that it starts.
+      - name: Package the AppImage
+        run: |
+          src/linux/appimage.sh src/linux/build/MCRedux dist/MechCommanderRedux-linux-x64.AppImage
+          dist/MechCommanderRedux-linux-x64.AppImage --appimage-extract-and-run --help
+
+      - name: Hand the archive and the AppImage to the release job
         uses: actions/upload-artifact@v4
         with:
           name: linux
-          path: dist/MechCommanderRedux-linux-x64.tar.gz
+          path: |
+            dist/MechCommanderRedux-linux-x64.tar.gz
+            dist/MechCommanderRedux-linux-x64.AppImage
           if-no-files-found: error
 
   release:
@@ -166,7 +176,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $tag = "${{ steps.version.outputs.tag }}"
-          gh release create $tag (Get-ChildItem dist\*.zip, dist\*.tar.gz).FullName `
+          gh release create $tag (Get-ChildItem dist\*.zip, dist\*.tar.gz, dist\*.AppImage).FullName `
             --target $env:GITHUB_SHA `
             --title "MechCommander Redux $tag" `
             --generate-notes
