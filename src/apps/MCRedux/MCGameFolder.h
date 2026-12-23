@@ -39,7 +39,8 @@ namespace MCGameFolder
     /// <summary>
     /// The installs in the usual places of the home folder <paramref name="home"/>, each once: ~/Games, then the
     /// Windows drives of Wine's own prefix (~/.wine) and of those Lutris, Heroic, Bottles, CrossOver, winetricks,
-    /// PlayOnLinux and Steam (Proton) make.
+    /// PlayOnLinux and Steam (Proton) make, then the program's folder and the prefix of each game set up in Lutris,
+    /// wherever they are.
     /// </summary>
     std::vector<std::filesystem::path> FindInHome(const std::filesystem::path& home);
 #endif

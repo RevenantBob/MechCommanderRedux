@@ -122,7 +122,8 @@ Redux looks for the game's data in the first of these folders that contains `SYS
 5. On a Mac, a copy of the game (`SYSTEM.CFG` beside `MCX.EXE`) beside the app, in `/Applications` or
    `~/Applications` (including inside a Wineskin, Porting Kit or Kegworks app) or in a CrossOver bottle; on Linux, a
    copy in a folder next to `MCRedux`, in `~/Games`, or on the C: drive of a Wine prefix (`~/.wine`, `$WINEPREFIX`, and
-   those Lutris, Heroic, Bottles, CrossOver, winetricks, PlayOnLinux and Steam's Proton make)
+   those Lutris, Heroic, Bottles, CrossOver, winetricks, PlayOnLinux and Steam's Proton make), or where a game
+   set up in Lutris is
 
 If it finds several copies, or none, Redux asks which folder to play and remembers the answer. Hold Option (⌥) as the
 Mac app opens to choose again; on Linux, run `MCREDUX_CHOOSE_FOLDER=1 ./MCRedux`.

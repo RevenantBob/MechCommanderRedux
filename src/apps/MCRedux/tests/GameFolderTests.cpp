@@ -141,6 +141,76 @@ TEST_CASE("launcher: on Linux the game is found in ~/Games, Wine prefixes and Pr
     }
 }
 
+/// <summary>
+/// On Linux the games set up in Lutris are followed to their program's folder and their Wine prefix, outside ~/Games
+/// too, however Lutris spells the paths: broken over lines, quoted, escaped, or relative to the prefix. Only the
+/// "game" section counts, and files that can't be read are passed over.
+/// </summary>
+TEST_CASE("launcher: on Linux the game is found where Lutris's games are")
+{
+    const ScratchFolder scratch("lutris");
+    const std::filesystem::path home = scratch.Path() / "home";
+    const std::filesystem::path other = scratch.Path() / "other disk";
+    const std::string root = MCFileSystem::ToUtf8(other);
+    const std::filesystem::path installed = std::filesystem::path("drive_c") / "Program Files" / "MicroProse" / "MCX";
+    const std::filesystem::path games = home / ".config/lutris/games";
+
+    const auto write = [](const std::filesystem::path& file, std::string_view text)
+    {
+        std::filesystem::create_directories(file.parent_path());
+        std::ofstream(file, std::ios::binary) << text;
+    };
+
+    std::vector<std::filesystem::path> expected = {
+        MakeInstall(other / "Mod"),
+        MakeInstall(other / "prefix" / installed),
+        MakeInstall(other / "beside" / "MCG"),
+        MakeInstall(other / "a long name" / "MCX"),
+        MakeInstall(other / "it's: #1"),
+        MakeInstall(other / std::filesystem::path(u8"\u0141\u00F3d\u017A mecha")),
+        MakeInstall(other / "relative" / "Deep/er/than/a/drive/is/searched"),
+        MakeInstall(home / "Own"),
+        MakeInstall(other / "data"),
+        MakeInstall(other / "flatpak"),
+    };
+
+    // The program needn't be MCX.EXE; the installer's own "game" and "prefix", further in, don't count.
+    write(games / "mod.yml", "game:\n  exe: " + root + "/Mod/MCX1440x900.EXE\n  prefix: " + root +
+                                 "/prefix\ngame_slug: mcg\nscript:\n  game:\n    exe: " + root +
+                                 "/Unnamed/MCX.EXE\n  prefix: " + root + "/Unnamed\n");
+    write(games / "beside.yml", "game:\r\n  args: ''\r\n  exe: " + root + "/beside/launcher.exe\r\n");
+    write(games / "folded.yml", "game:\n  exe: " + root + "/a long\n    name/MCX/MCX.EXE\n");
+    write(games / "single.yml", "game:\n  exe: '" + root + "/it''s:\n    #1/MCX.EXE'\n");
+    write(games / "double.yml", "game:\n  exe: \"" + root + "/\\u0141\\xF3d\\u017A\\\n    \\ mecha/MCX.EXE\"\n");
+    write(games / "relative.yml",
+          "game:\n  exe: Deep/er/than/a/drive/is/searched/MCX.EXE\n  prefix: " + root + "/relative\n");
+    write(games / "home.yml", "game:\n  exe: ~/Own/MCX.EXE\n");
+    write(home / ".local/share/lutris/games/data.yml", "game:\n  exe: " + root + "/data/MCX.EXE\n");
+    write(home / ".var/app/net.lutris.Lutris/config/lutris/games/flatpak.yml",
+          "game:\n  exe: " + root + "/flatpak/MCX.EXE\n");
+
+    MakeInstall(other / "Unnamed");
+    write(games / "notes.txt", "game:\n  exe: " + root + "/Unnamed/MCX.EXE\n");
+    write(games / "empty.yml", "");
+    write(games / "binary.yml", std::string_view("\0\xFF\n:\n  \0", 8));
+    write(games / "novalue.yml", "game:\n  exe:\n  prefix\n");
+    write(games / "open.yml", "game:\n  exe: \"" + root + "/Unnamed/MCX.EXE\n  prefix: '" + root + "/Unnamed");
+    write(games / "escape.yml", "game:\n  exe: \"" + root + "/Unnamed/\\u01\"\n  prefix: \"\\");
+    write(games / "missing.yml", "game:\n  exe: " + root + "/Gone/MCX.EXE\n  prefix: " + root + "/Gone\n");
+    std::filesystem::create_directories(games / "folder.yml");
+    std::filesystem::create_symlink(games / "nowhere", games / "link.yml");
+
+    std::vector<std::filesystem::path> found = MCGameFolder::FindInHome(home);
+    std::ranges::sort(found);
+    std::ranges::sort(expected);
+    REQUIRE_EQ(found.size(), expected.size());
+
+    for (size_t i = 0; i < found.size(); i++)
+    {
+        CHECK_EQ(MCFileSystem::ToUtf8(found[i]), MCFileSystem::ToUtf8(expected[i]));
+    }
+}
+
 /// <summary>On Linux MCREDUX_CHOOSE_FOLDER asks for the game's folder again, unless it is empty.</summary>
 TEST_CASE("launcher: on Linux an environment variable asks for the game folder again")
 {

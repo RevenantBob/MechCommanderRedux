@@ -23,7 +23,8 @@ Mission Editor is for Windows only.
    - in ~/Games,
    - in Wine's C: drive (~/.wine, or $WINEPREFIX when it's set), and in those Lutris (in
      ~/Games), Heroic, Bottles, CrossOver, winetricks, PlayOnLinux and Steam (Proton)
-     make.
+     make,
+   - where the games set up in Lutris are, in any folder.
 
    If it finds more than one copy, it asks which one to play. If it finds none, choose
    the folder MechCommander Gold is installed in: the one with SYSTEM.CFG and MCX.EXE.
