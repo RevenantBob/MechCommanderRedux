@@ -42,6 +42,38 @@ namespace
     /// Desktop, Documents and Downloads, which macOS asks the player before letting the app read).
     /// </summary>
     constexpr std::array<std::string_view, 2> SkippedFolders = {"windows", "users"};
+#if defined(__linux__)
+    /// <summary>
+    /// How deep ~/Games is searched: an install in a folder of games in it is 2. The Wine prefixes there are searched on
+    /// their own (PrefixFolders).
+    /// </summary>
+    constexpr int GamesDepth = 2;
+    /// <summary>
+    /// The folders in the home folder that hold Wine prefixes, a folder each: Lutris's (~/Games), Heroic's (now and
+    /// before), Bottles', CrossOver's, winetricks' and PlayOnLinux's, then Steam's for Proton. Bottles and Steam from
+    /// Flathub keep theirs under ~/.var/app.
+    /// </summary>
+    constexpr std::array<std::string_view, 13> PrefixFolders = {
+        "Games",
+        "Games/Heroic/Prefixes/default",
+        "Games/Heroic/Prefixes",
+        ".local/share/bottles/bottles",
+        ".var/app/com.usebottles.bottles/data/bottles/bottles",
+        ".cxoffice",
+        ".local/share/wineprefixes",
+        ".PlayOnLinux/wineprefix",
+        ".steam/steam/steamapps/compatdata",
+        ".steam/root/steamapps/compatdata",
+        ".local/share/Steam/steamapps/compatdata",
+        ".var/app/com.valvesoftware.Steam/.local/share/Steam/steamapps/compatdata",
+        ".var/app/com.valvesoftware.Steam/.steam/steam/steamapps/compatdata",
+    };
+
+    /// <summary>Where a prefix keeps its C: drive: Wine, and Proton (in the game's folder in compatdata).</summary>
+    constexpr std::array<std::string_view, 2> PrefixDrives = {"drive_c", "pfx/drive_c"};
+    /// <summary>The environment variable that asks for the game's folder again when it is set (and not empty).</summary>
+    constexpr const char* ChooseVariable = "MCREDUX_CHOOSE_FOLDER";
+#endif
     constexpr const char* DialogTitle = "MechCommander Redux";
     constexpr const char* QuitText = "Quit";
     constexpr const char* OtherFolderText = "Other Folder\xE2\x80\xA6";
@@ -277,6 +309,8 @@ namespace
 
 #if defined(__APPLE__)
         text += "\n\nTo choose again later, hold Option (\xE2\x8C\xA5) while MechCommander Redux opens.";
+#elif defined(__linux__)
+        text += std::format("\n\nTo choose again later, start MCRedux with {}=1 set.", ChooseVariable);
 #endif
         return text;
     }
@@ -462,10 +496,74 @@ std::vector<std::filesystem::path> MCGameFolder::FindInUsualPlaces()
             AddNew(found, FindInstalls(it->path() / "drive_c", WineDriveDepth));
         }
     }
+#elif defined(__linux__)
+    // Beside MCRedux: the folders next to it (its own is looked in before).
+    if (const char* basePath = SDL_GetBasePath(); basePath != nullptr)
+    {
+        AddNew(found, FindInstalls(FromUtf8(basePath), 1));
+    }
+
+    if (const char* prefix = SDL_getenv("WINEPREFIX"); prefix != nullptr && *prefix != '\0')
+    {
+        AddNew(found, FindInstalls(FromUtf8(prefix) / "drive_c", WineDriveDepth));
+    }
+
+    if (const char* home = SDL_getenv("HOME"); home != nullptr && *home != '\0')
+    {
+        AddNew(found, FindInHome(FromUtf8(home)));
+    }
 #endif
 
     return found;
 }
+
+#if defined(__linux__)
+std::vector<std::filesystem::path> MCGameFolder::FindInHome(const std::filesystem::path& home)
+{
+    std::vector<std::filesystem::path> found = FindInstalls(home / "Games", GamesDepth);
+    AddNew(found, FindInstalls(home / ".wine/drive_c", WineDriveDepth));
+
+    // ~/.steam/steam and ~/.steam/root are links, usually to the same folder.
+    std::vector<std::filesystem::path> searched;
+
+    for (const std::string_view name : PrefixFolders)
+    {
+        std::error_code error;
+        const std::filesystem::path folder = home / name;
+        const std::filesystem::path canonical = std::filesystem::canonical(folder, error);
+
+        if (error || std::ranges::find(searched, canonical) != searched.end())
+        {
+            continue;
+        }
+
+        searched.push_back(canonical);
+        std::vector<std::filesystem::path> prefixes;
+
+        for (std::filesystem::directory_iterator it(folder, error), end; !error && it != end; it.increment(error))
+        {
+            prefixes.push_back(it->path());
+        }
+
+        std::ranges::sort(prefixes);
+
+        for (const std::filesystem::path& prefix : prefixes)
+        {
+            for (const std::string_view drive : PrefixDrives)
+            {
+                std::error_code driveError;
+
+                if (const std::filesystem::path path = prefix / drive; std::filesystem::is_directory(path, driveError))
+                {
+                    AddNew(found, FindInstalls(path, WineDriveDepth));
+                }
+            }
+        }
+    }
+
+    return found;
+}
+#endif
 
 std::filesystem::path MCGameFolder::Remembered(const std::filesystem::path& userFolder)
 {
@@ -531,6 +629,10 @@ bool MCGameFolder::ChoiceRequested()
 {
 #if defined(__APPLE__)
     return (CGEventSourceFlagsState(kCGEventSourceStateCombinedSessionState) & kCGEventFlagMaskAlternate) != 0;
+#elif defined(__linux__)
+    // Neither X11 nor Wayland tells a program without a window which keys are held.
+    const char* choose = SDL_getenv(ChooseVariable);
+    return choose != nullptr && *choose != '\0';
 #else
     return false;
 #endif

@@ -90,6 +90,71 @@ TEST_CASE("launcher: the game is found in folders and Wine wrappers, not in mods
     CHECK(!MCGameFolder::HasGameData(root / "Missing"));
 }
 
+#if defined(__linux__)
+/// <summary>
+/// On Linux the search of a home folder finds installs in ~/Games and in the Wine prefixes there, in ~/.wine and in
+/// Steam's Proton prefixes, those once though ~/.steam/steam links to the same folder; not in other folders.
+/// </summary>
+TEST_CASE("launcher: on Linux the game is found in ~/Games, Wine prefixes and Proton's")
+{
+    const ScratchFolder scratch("home");
+    const std::filesystem::path& home = scratch.Path();
+    const std::filesystem::path installed = std::filesystem::path("drive_c") / "Program Files" / "MicroProse" / "MCX";
+    const std::filesystem::path steam = home / ".local/share/Steam";
+    CHECK(MCGameFolder::FindInHome(home).empty());
+
+    std::vector<std::filesystem::path> expected = {
+        MakeInstall(home / "Games" / "MechCommander Gold", true, "system.cfg", "mcx.exe"),
+        MakeInstall(home / "Games" / "mechcommander-lutris" / installed),
+        MakeInstall(home / "Games/Heroic/Prefixes/default/MCG/pfx" / installed),
+        MakeInstall(home / ".wine" / installed),
+        MakeInstall(home / ".local/share/bottles/bottles/MCG" / installed),
+        MakeInstall(steam / "steamapps/compatdata/2147483649/pfx" / installed),
+    };
+
+    MakeInstall(home / "Documents" / "MCX");
+    MakeInstall(home / ".wine/drive_c/users/player/MCX");
+    MakeInstall(steam / "steamapps/compatdata/1/pfx/drive_c/windows/MCX");
+    std::filesystem::create_directories(home / ".steam");
+    std::filesystem::create_directory_symlink(steam, home / ".steam" / "steam");
+
+    std::vector<std::filesystem::path> found;
+
+    // Through the link or not, the same folders.
+    for (const std::filesystem::path& install : MCGameFolder::FindInHome(home))
+    {
+        found.push_back(std::filesystem::canonical(install));
+    }
+
+    for (std::filesystem::path& install : expected)
+    {
+        install = std::filesystem::canonical(install);
+    }
+
+    std::ranges::sort(found);
+    std::ranges::sort(expected);
+    REQUIRE_EQ(found.size(), expected.size());
+
+    for (size_t i = 0; i < found.size(); i++)
+    {
+        CHECK_EQ(MCFileSystem::ToUtf8(found[i]), MCFileSystem::ToUtf8(expected[i]));
+    }
+}
+
+/// <summary>On Linux MCREDUX_CHOOSE_FOLDER asks for the game's folder again, unless it is empty.</summary>
+TEST_CASE("launcher: on Linux an environment variable asks for the game folder again")
+{
+    constexpr const char* Variable = "MCREDUX_CHOOSE_FOLDER";
+    SDL_UnsetEnvironmentVariable(SDL_GetEnvironment(), Variable);
+    CHECK(!MCGameFolder::ChoiceRequested());
+    SDL_SetEnvironmentVariable(SDL_GetEnvironment(), Variable, "", true);
+    CHECK(!MCGameFolder::ChoiceRequested());
+    SDL_SetEnvironmentVariable(SDL_GetEnvironment(), Variable, "1", true);
+    CHECK(MCGameFolder::ChoiceRequested());
+    SDL_UnsetEnvironmentVariable(SDL_GetEnvironment(), Variable);
+}
+#endif
+
 /// <summary>The chosen folder is remembered in the user folder, accented letters and all; none is empty.</summary>
 TEST_CASE("launcher: the chosen game folder is remembered for the next start")
 {
