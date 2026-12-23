@@ -367,7 +367,8 @@ TEST_CASE("game: SYSTEM.CFG and PREFS.CFG read as the game reads them")
     REQUIRE_EQ(system.File.SeekBlock("FastFiles"), 0);
     int32_t numFastFiles = 0;
     CHECK_EQ(system.File.ReadIdLong("NumFastFiles", numFastFiles), 0);
-    CHECK_EQ(numFastFiles, 5);
+    // Some installs list network.fst after the usual five.
+    CHECK(numFastFiles >= 5);
     char name[80] = {};
     CHECK_EQ(system.File.ReadIdString("File0", name), 0);
     CHECK(std::strcmp(name, "art.fst") == 0);
