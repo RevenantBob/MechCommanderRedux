@@ -223,6 +223,32 @@ TEST_CASE("launcher: on Linux an environment variable asks for the game folder a
     CHECK(MCGameFolder::ChoiceRequested());
     SDL_UnsetEnvironmentVariable(SDL_GetEnvironment(), Variable);
 }
+
+/// <summary>
+/// In an AppImage MCRedux's folder is the AppImage's, not the one it is mounted on. Another program's AppImage, whose
+/// variables MCRedux inherits when started from it, doesn't count.
+/// </summary>
+TEST_CASE("launcher: in an AppImage the program's folder is the AppImage's")
+{
+    const ScratchFolder scratch("appimage");
+    SDL_Environment* environment = SDL_GetEnvironment();
+    const std::filesystem::path own = MCFileSystem::FromUtf8(SDL_GetBasePath());
+    const std::string appImage = MCFileSystem::ToUtf8(scratch.Path() / "MechCommanderRedux.AppImage");
+
+    SDL_UnsetEnvironmentVariable(environment, "APPDIR");
+    SDL_UnsetEnvironmentVariable(environment, "APPIMAGE");
+    CHECK(MCGameFolder::ProgramFolder() == own);
+
+    SDL_SetEnvironmentVariable(environment, "APPIMAGE", appImage.c_str(), true);
+    CHECK(MCGameFolder::ProgramFolder() == own);
+    SDL_SetEnvironmentVariable(environment, "APPDIR", MCFileSystem::ToUtf8(scratch.Path()).c_str(), true);
+    CHECK(MCGameFolder::ProgramFolder() == own);
+    SDL_SetEnvironmentVariable(environment, "APPDIR", SDL_GetBasePath(), true);
+    CHECK(MCGameFolder::ProgramFolder() == scratch.Path());
+
+    SDL_UnsetEnvironmentVariable(environment, "APPDIR");
+    SDL_UnsetEnvironmentVariable(environment, "APPIMAGE");
+}
 #endif
 
 /// <summary>The chosen folder is remembered in the user folder, accented letters and all; none is empty.</summary>

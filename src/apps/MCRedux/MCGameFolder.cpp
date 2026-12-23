@@ -773,6 +773,40 @@ bool MCGameFolder::IsInstall(const std::filesystem::path& folder)
     return HasFile(folder, "SYSTEM.CFG") && HasFile(folder, "MCX.EXE");
 }
 
+std::filesystem::path MCGameFolder::ProgramFolder()
+{
+    // SDL keeps the base path (null when it can't tell).
+    const char* basePath = SDL_GetBasePath();
+
+    if (basePath == nullptr)
+    {
+        return {};
+    }
+
+    std::filesystem::path folder = FromUtf8(basePath);
+
+#if defined(__linux__)
+    // An AppImage names its file and the folder it is mounted on. The programs it starts inherit both, so they count
+    // only when MCRedux itself is in that folder.
+    const char* appImage = SDL_getenv("APPIMAGE");
+    const char* appDir = SDL_getenv("APPDIR");
+
+    if (appImage != nullptr && *appImage != '\0' && appDir != nullptr && *appDir != '\0')
+    {
+        std::error_code error;
+        const std::filesystem::path mounted = std::filesystem::canonical(FromUtf8(appDir), error);
+        const std::filesystem::path inside = folder.lexically_relative(mounted);
+
+        if (!error && !inside.empty() && *inside.begin() != "..")
+        {
+            return FromUtf8(appImage).parent_path();
+        }
+    }
+#endif
+
+    return folder;
+}
+
 std::vector<std::filesystem::path> MCGameFolder::FindInstalls(const std::filesystem::path& root, int depth)
 {
     std::vector<std::filesystem::path> found;
@@ -828,9 +862,9 @@ std::vector<std::filesystem::path> MCGameFolder::FindInUsualPlaces()
     }
 #elif defined(__linux__)
     // Beside MCRedux: the folders next to it (its own is looked in before).
-    if (const char* basePath = SDL_GetBasePath(); basePath != nullptr)
+    if (const std::filesystem::path folder = ProgramFolder(); !folder.empty())
     {
-        AddNew(found, FindInstalls(FromUtf8(basePath), 1));
+        AddNew(found, FindInstalls(folder, 1));
     }
 
     if (const char* prefix = SDL_getenv("WINEPREFIX"); prefix != nullptr && *prefix != '\0')

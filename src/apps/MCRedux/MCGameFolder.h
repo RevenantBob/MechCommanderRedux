@@ -25,6 +25,12 @@ namespace MCGameFolder
     bool IsInstall(const std::filesystem::path& folder);
 
     /// <summary>
+    /// The folder the player keeps MCRedux in: the executable's, or the AppImage's when it runs from one (whose own
+    /// files are in a temporary folder). Empty when it can't be told.
+    /// </summary>
+    std::filesystem::path ProgramFolder();
+
+    /// <summary>
     /// The installs in <paramref name="root"/> and the folders under it, at most <paramref name="depth"/> levels down,
     /// sorted. An install's own subfolders (mods) aren't searched. An app bundle is searched only as a Wine wrapper
     /// (its Windows drive), and Windows' own folders, user profiles and symbolic links (a Wine profile links the Mac
