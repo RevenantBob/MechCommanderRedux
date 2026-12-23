@@ -163,6 +163,13 @@ MCSocket::Handle MCSocketTransport::ListenTcp(uint16_t port)
         return MCSocket::InvalidHandle;
     }
 
+#ifndef _WIN32
+    // A closed session's connections keep its port for a minute (TIME_WAIT), and hosting again would fail until then.
+    // Windows allows it as is, and there the option would let two programs share the port.
+    const int reuse = 1;
+    setsockopt(socket, SOL_SOCKET, SO_REUSEADDR, &reuse, sizeof(reuse));
+#endif
+
     const sockaddr_in local = ToSockaddr(MCSocket::Address{0, port});
 
     if (bind(socket, reinterpret_cast<const sockaddr*>(&local), sizeof(local)) != 0 || listen(socket, 8) != 0 ||
